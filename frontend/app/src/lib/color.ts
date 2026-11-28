@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 慢跑适宜性色阶：与 matplotlib 出图 / PPT / reference 一致。
  * 五档分界来自随数据更新的元信息快照。
  */
@@ -39,3 +39,17 @@ export function segmentColor(score: number, grade?: unknown): string {
   const index = GRADE_BINS.findIndex((boundary) => score <= boundary)
   return GRADE_COLORS[index < 0 ? GRADE_COLORS.length - 1 : index]
 }
+
+/**
+ * 热点页专用：低分到高分统一用不同深浅的绿色（不用红/黄，避免与「差」的语义混淆）。
+ * 分档与 GRADE_BINS 一致，只是配色换成绿色明度序列。
+ */
+export const HOTSPOT_COLORS = ['#cddcc2', '#b3cda2', '#8dba78', '#4f8f5a', '#1c5c3f']
+
+export function hotspotColor(score: number, grade?: unknown): string {
+  const gradeIndex = typeof grade === 'string' ? GRADE_LABELS.indexOf(grade) : -1
+  if (gradeIndex >= 0) return HOTSPOT_COLORS[gradeIndex]
+  const index = GRADE_BINS.findIndex((boundary) => score <= boundary)
+  return HOTSPOT_COLORS[index < 0 ? HOTSPOT_COLORS.length - 1 : index]
+}
+

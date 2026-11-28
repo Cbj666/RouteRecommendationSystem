@@ -86,14 +86,14 @@ $env:PYTHONUNBUFFERED='1'
 | `backend/scripts/merge_amap_toilet_poi.py` | 公厕合并进 `poi.gpkg`（5,839 个，幂等） | ✅ |
 | `backend/scripts/build_air_quality_chap.py` | CHAP 1 km 年均 PM2.5 / NO2 → 逐段空气 | ✅ |
 | `backend/scripts/build_air_monthly.py` | CHAP 月网格 → 12 个月曲线 | ✅ |
-| `backend/scripts/build_hotspot_grid.py` | 路段 → 全城热点网格（默认 2 km，`data/output/running/v1/hotspot/`，`/api/hotspot` 的数据源） | ✅ |
+| `backend/scripts/build_hotspot_grid.py` | 路段 → 全城热点网格（默认 2.5 km，`data/output/running/v1/hotspot/`，`/api/hotspot` 的数据源） | ✅ |
 | `data/processed/v1/` | 基础数据集（路网 / 公交 / 地铁 / POI） | ✅ |
 | `data/processed/running/v1/` | 坡度、树冠、场馆、评分（约 45 MB） | ✅ |
 | `data/processed/running/graph/` | 跑步图缓存（37 MB） | ❌ 可重建 |
 | `data/raw/` | SRTM、WorldCover、OSM、高德缓存（约 12 GB） | ❌ |
 | `data/output/running/v1/` | 地图、环线图、GeoJSON | ✅ |
 | `frontend/prototype/` | 静态原型 + 截图（旧视觉，已被 reference 取代） | ✅ |
-| `frontend/app/` | **Vue 交互页（当前前端交付物）**：两页签（环线推荐 / 热点地图）+ 13 个静态图层 + SVG 底图 + 全城 2 km 热点网格 + 环线/单行线 + 在线地点搜索 + 厕所筛选 + 路段详情 + 移动端；`npm run build` / `scripts/ui-smoke.mjs`。适宜性地图页源码保留但不在页签里露出 | ✅ |
+| `frontend/app/` | **Vue 交互页（当前前端交付物）**：两页签（环线推荐 / 热点地图）+ 13 个静态图层 + SVG 底图 + 全城 2.5 km 热点网格 + 环线/单行线 + 在线地点搜索 + 厕所筛选 + 路段详情 + 移动端；`npm run build` / `scripts/ui-smoke.mjs`。适宜性地图页源码保留但不在页签里露出 | ✅ |
 | `frontend/reference/` | 零依赖 SVG 参考实现（视觉真源） | ✅ |
 | `docs/` | 三个入口文档（说明书 / 分工卡片 / 交接说明）+ 数据、汇报、过程、literature、archive 五个子目录 | ✅ |
 | `presentation/` | 答辩 PPT、原型图、热点图、讲稿、素材（`素材/*.png` 不入库，可重出） | ✅ |
@@ -116,7 +116,7 @@ $env:PYTHONUNBUFFERED='1'
 | 场馆 | `data/processed/running/v1/amap_sport_poi.csv`，5,137 个（含 `in_boundary`） |
 | 公厕 | `data/processed/running/v1/amap_toilet_poi.csv`，6,122 个；`poi.gpkg` 内 5,839 个（`source_layer="amap_toilet"`） |
 | 基础路网 | `data/processed/v1/osm_walk_roads.gpkg` 图层 `walk_roads`，9.1 万段 |
-| 热点网格 | `data/output/running/v1/hotspot/grid.json`，1,853 格 / 133 热点（默认 2 km，`build_hotspot_grid.py --cell-lng/--cell-lat` 可调，`/api/hotspot` 原样返回） |
+| 热点网格 | `data/output/running/v1/hotspot/grid.json`，1,288 格 / 82 热点（默认 2.5 km，`build_hotspot_grid.py --cell-lng/--cell-lat` 可调，`/api/hotspot` 原样返回） |
 
 **不要**在新代码里读 `data/interim/`（上游中间表，字段更乱）。
 
@@ -286,4 +286,4 @@ fc = running.to_geojson(g, loops)              # FeatureCollection（LineString�
 
 拖动与缩放（2026-11-25 改）：单指拖动走 `svgAdapter.beginPan()/panBy()/endPan()`——把 SVG 放大到 160% 并同步放宽 viewBox，拖动期只改 CSS `transform`（合成器搬运、不重光栅化），松手再落成真实 viewBox；`MapStage.clampPan()` 把位移夹在地图范围内。矢量缩放仍改 viewBox。实测 DPR=1 拖动主线程耗时 0.252 → 0.052 s、LayoutCount 60 → 2。
 
-热点页（2026-11-25 改）：不再画设施点位（MapStage 的 pois prop 置 false，图层与请求都跳过 facilities/toilets）；「区域筛选」支持在地图上拖出矩形或圆形，只统计覆盖到的网格并按长度加权重算均分与排名（纯前端、基于 /api/hotspot 已载入的格子），区域外格子用遮罩压暗，Esc 或「清除」恢复全城。
+热点页（2026-11-25 改）：不再画设施点位（MapStage 的 pois prop 置 false，图层与请求都跳过 facilities/toilets）；「区域筛选」支持在地图上拖出矩形或圆形，只统计覆盖到的网格并按长度加权重算均分与排名（纯前端、基于 /api/hotspot 已载入的格子），区域外格子用遮罩压暗，Esc 或「清除」恢复全城。分级配色统一走 `lib/color.ts` 的 `HOTSPOT_COLORS`（五档全绿、明度递增），与环线页的五色分档（`segmentColor`）分开。

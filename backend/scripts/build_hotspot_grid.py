@@ -3,14 +3,14 @@
 
 所属模块：离线数据构建层。
 
-作用：读取 ``segments.gpkg`` 的六维评分，按默认 2 km（经度 0.0208°、纬度 0.018°）
+作用：读取 ``segments.gpkg`` 的六维评分，按默认 2.5 km（经度 0.0261°、纬度 0.0225°）
 网格做**按路段长度加权**的聚合，输出前端热点页直接渲染的 JSON 与供 GIS
 核对用的 GeoJSON。产物写入 ``data/output/running/v1/hotspot/``，由
 ``backend/app/api.py`` 的 ``GET /api/hotspot`` 读取并提供给前端，前端不直接
 访问 ``data/`` 目录。
 
 网格边长可用 ``--cell-lng/--cell-lat`` 调整（1 km 更细、3 km 更粗），
-默认 2 km：全市域约 1,800 格，城市级视野下色块不碎、每格样本也够。
+默认 2.5 km：全市域约 1,200 格，城市级视野下色块更大、每格样本也更足。
 
 口径：
 - 综合分 = 汇总路段 ``score × length_m`` / 汇总长度，与矢量评分口径一致；
@@ -20,7 +20,7 @@
   仅用于展示，不参与评分。
 
 用法：
-    python backend/scripts/build_hotspot_grid.py                      # 默认 2 km
+    python backend/scripts/build_hotspot_grid.py                      # 默认 2.5 km
     python backend/scripts/build_hotspot_grid.py --cell-lng 0.0104 --cell-lat 0.009   # 1 km
 """
 from __future__ import annotations
@@ -47,10 +47,10 @@ POI_GPKG = paths.V1 / "poi.gpkg"
 FACILITY_CSV = RUN / "amap_sport_poi.csv"
 OUT_DIR = paths.OUTPUT / "running" / "v1" / "hotspot"
 
-# 默认 2 km 网格（经度 0.0208° ≈ 2.0 km，纬度 0.018° ≈ 2.0 km）；
-# 城市级视野下 1 km 太碎，2 km 的色块更连贯，每格样本也更足
-CELL_LNG = 0.0208
-CELL_LAT = 0.018
+# 默认 2.5 km 网格（经度 0.0261° ≈ 2.5 km，纬度 0.0225° ≈ 2.5 km）；
+# 城市级视野下 1–2 km 偏碎，2.5 km 的色块更成片，每格样本也更足
+CELL_LNG = 0.0261
+CELL_LAT = 0.0225
 OUT_JSON_NAME = "grid.json"
 OUT_GEO_NAME = "grid.geojson"
 
@@ -295,7 +295,7 @@ def build_payload(cells: pd.DataFrame, view: list[float], cell_lng: float, cell_
     return {
         "generated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
         "source": str(SEGMENTS.relative_to(paths.PROJECT)).replace("\\", "/"),
-        "note": f"{cell_km(cell_lng):.0f} km 网格 · 全城 · 评分按路段长度加权",
+        "note": f"{round(cell_km(cell_lng), 1):g} km 网格 · 全城 · 评分按路段长度加权",
         "cell": {"widthLng": round(cell_lng, 6), "heightLat": round(cell_lat, 6)},
         "view": view,
         "summary": {
@@ -345,9 +345,9 @@ def write_geojson(cells: pd.DataFrame, path: Path, cell_lng: float, cell_lat: fl
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="全城热点网格聚合（默认 2 km）")
-    parser.add_argument("--cell-lng", type=float, default=CELL_LNG, help="经度跨度（默认 0.0208°≈2 km）")
-    parser.add_argument("--cell-lat", type=float, default=CELL_LAT, help="纬度跨度（默认 0.018°≈2 km）")
+    parser = argparse.ArgumentParser(description="全城热点网格聚合（默认 2.5 km）")
+    parser.add_argument("--cell-lng", type=float, default=CELL_LNG, help="经度跨度（默认 0.0261°≈2.5 km）")
+    parser.add_argument("--cell-lat", type=float, default=CELL_LAT, help="纬度跨度（默认 0.0225°≈2.5 km）")
     parser.add_argument("--out", type=Path, default=OUT_DIR, help="输出目录")
     args = parser.parse_args()
 

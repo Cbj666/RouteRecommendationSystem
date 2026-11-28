@@ -1,6 +1,6 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { computed } from 'vue'
-import { segmentColor } from '../lib/color'
+import { hotspotColor } from '../lib/color'
 import { MAP_H, MAP_W, project, type ViewBox } from '../lib/projection'
 import type { HotspotCell } from '../types'
 import type { RegionShape } from '../stores/hotspot'
@@ -33,7 +33,7 @@ interface Layer {
 function grouped(cells: HotspotCell[]): Layer[] {
   const groups = new Map<string, string[]>()
   for (const cell of cells) {
-    const fill = segmentColor(cell.score, cell.grade)
+    const fill = hotspotColor(cell.score, cell.grade)
     const paths = groups.get(fill) ?? []
     paths.push(cellPath(cell))
     groups.set(fill, paths)
@@ -180,3 +180,4 @@ const draftPath = computed(() => shapePath(props.draft))
   pointer-events: none;
 }
 </style>
+

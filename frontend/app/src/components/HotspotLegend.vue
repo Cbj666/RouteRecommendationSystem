@@ -1,12 +1,12 @@
-<script setup lang="ts">
-import { GRADE_BINS, GRADE_COLORS, GRADE_LABELS } from '../lib/color'
+﻿<script setup lang="ts">
+import { GRADE_BINS, GRADE_LABELS, HOTSPOT_COLORS } from '../lib/color'
 </script>
 
 <template>
   <div class="legend hotspot-legend glass">
     <h5>网格评分</h5>
     <div v-for="(label, index) in GRADE_LABELS" :key="label" class="grade-row">
-      <i :style="{ background: GRADE_COLORS[index] }"></i>{{ label }}
+      <i :style="{ background: HOTSPOT_COLORS[index] }"></i>{{ label }}
       {{ index === 0 ? '≤ ' + GRADE_BINS[0] : index === 4 ? '> ' + GRADE_BINS[3] : '(' + GRADE_BINS[index - 1] + ', ' + GRADE_BINS[index] + ']' }}
     </div>
     <div class="keys">
@@ -78,3 +78,4 @@ h5 {
   background: rgba(21, 80, 60, 0.34);
 }
 </style>
+

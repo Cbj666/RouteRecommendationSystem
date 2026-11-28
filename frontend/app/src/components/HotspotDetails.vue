@@ -1,6 +1,6 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { computed } from 'vue'
-import { GRADE_COLORS, GRADE_LABELS } from '../lib/color'
+import { GRADE_LABELS, HOTSPOT_COLORS } from '../lib/color'
 import { selectedHotspot, useHotspotAsOrigin } from '../stores/hotspot'
 
 const dimensions = [
@@ -22,7 +22,7 @@ const topDimensions = computed(() => {
 
 function gradeColor(grade: string): string {
   const index = GRADE_LABELS.indexOf(grade)
-  return GRADE_COLORS[index < 0 ? GRADE_COLORS.length - 1 : index]
+  return HOTSPOT_COLORS[index < 0 ? HOTSPOT_COLORS.length - 1 : index]
 }
 </script>
 
@@ -74,7 +74,7 @@ function gradeColor(grade: string): string {
         以此处为起点
       </button>
       <p class="note">
-        只回填起点，不自动生成路线。网格由离线脚本按 2 km 聚合，评分为样本路段的长度加权平均。
+        只回填起点，不自动生成路线。网格由离线脚本按 2.5 km 聚合，评分为样本路段的长度加权平均。
       </p>
     </template>
     <p v-else class="empty">点击地图上的网格或左侧榜单查看详情。</p>
@@ -258,3 +258,4 @@ h3 {
   color: var(--muted);
 }
 </style>
+
