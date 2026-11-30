@@ -24,6 +24,13 @@ OUTPUT = DATA / "output"
 V1 = DATA / "processed" / "v1"
 GRAPH_CACHE = DATA / "processed" / "graph"
 
+# 跑步评分数据、产物与热点地图约定
+RUNNING = DATA / "processed" / "running" / "v1"
+RUNNING_OUTPUT = OUTPUT / "running" / "v1"
+SEGMENTS = RUNNING / "segments.gpkg"
+HOTSPOT_OUTPUT = RUNNING_OUTPUT / "hotspot"
+HOTSPOT_LEGACY = RUNNING_OUTPUT / "demo" / "hotspots_jitter.csv"
+
 # 原始地理输入
 BOUNDARY = RAW / "boundary" / "武汉市_市.geojson"
 OSM_GPKG = RAW / "hubei" / "hubei-261013-free-OpenMap" / "hubei.gpkg"

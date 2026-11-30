@@ -1,7 +1,7 @@
 # AGENTS.md — AI 协作者上下文
 
 给接手本仓库的 AI Agent（以及人）看的说明。**改代码前先读完**。
-最后更新：2026-11-24
+最后更新：2026-11-30
 
 ---
 
@@ -47,6 +47,9 @@ $env:PYTHONUNBUFFERED='1'
 # 环线
 .\.venv\Scripts\python.exe backend\scripts\run_loop_demo.py
 
+# 热点网格 / Gi* / Top20（产物在 data/output/running/v1/hotspot/）
+.\.venv\Scripts\python.exe build\build_hotspot_grid.py
+
 # HTTP 接口（线上联调走它；底图另有 public/geo 静态兜底）
 .\.venv\Scripts\python.exe -m uvicorn app.api:app --app-dir backend --port 8000
 ```
@@ -58,6 +61,7 @@ $env:PYTHONUNBUFFERED='1'
 | 路径 | 作用 | 入库 |
 |---|---|---|
 | `backend/app/running.py` | **跑步图 + 两种路线生成（当前核心）** | ✅ |
+| `backend/app/hotspot/` | **热点网格、Gi\* 热点簇、Top20 与校验（模块化）** | ✅ |
 | `backend/app/api.py` | FastAPI 11 路由（图层 + 目录 + 元信息 + 厕所 + 环线/单行线） | ✅ |
 | `backend/app/datasets.py` | 四个图层（路段/水绿/场馆/厕所）的内存缓存、bbox 过滤、GeoJSON 序列化 | ✅ |
 | `backend/app/config.py` | 参数（步速、车速、权重）：唯一"魔法数字"来源 | ✅ |
@@ -67,6 +71,7 @@ $env:PYTHONUNBUFFERED='1'
 | `backend/scripts/build_slope.py` | SRTM → 路段坡度 | ✅ |
 | `backend/scripts/build_canopy.py` | WorldCover → 路段树冠 | ✅ |
 | `backend/scripts/build_running_dataset.py` | 六维评分 → `segments.gpkg` | ✅ |
+| `build/build_hotspot_grid.py` | 热点网格分析 CLI → `data/output/running/v1/hotspot/` | ✅ |
 | `backend/scripts/run_loop_demo.py` | 3 起点环线 → GeoJSON + PNG | ✅ |
 | `backend/scripts/fetch_amap_sport_poi.py` | 高德场馆抓取（**勿重跑**，有缓存） | ✅ |
 | `backend/scripts/fetch_amap_toilet_poi.py` | 高德公厕抓取（2026-11，6,122 个；缓存 `data/cache/amap_toilet/`） | ✅ |
@@ -78,6 +83,7 @@ $env:PYTHONUNBUFFERED='1'
 | `data/processed/running/graph/` | 跑步图缓存（37 MB） | ❌ 可重建 |
 | `data/raw/` | SRTM、WorldCover、OSM、高德缓存（约 12 GB） | ❌ |
 | `data/output/running/v1/` | 地图、环线图、GeoJSON | ✅ |
+| `data/output/running/v1/hotspot/` | 热点网格、热点簇、Top20、summary（可重建，默认不入库） | ❌ |
 | `frontend/prototype/` | 静态原型 + 截图（旧视觉，已被 reference 取代） | ✅ |
 | `frontend/app/` | **Vue 交互页（当前前端交付物）**：13 个静态图层 + SVG 底图 + 三页签 + 环线/单行线 + 双起点对比 + 厕所筛选 + 路段详情 + 移动端；`npm run build` / `scripts/ui-smoke.mjs` | ✅ |
 | `frontend/reference/` | 零依赖 SVG 参考实现（视觉真源） | ✅ |
@@ -118,6 +124,9 @@ loops = running.generate_loops(g, 114.3547, 30.5342, target_m=5000,
                                prefs={"green": 1.0, "safe": 1.0, "flat": 0.6})
 # 每条：length_m / minutes / score / tree_share / slope_mean_pct / facility_m / sub
 fc = running.to_geojson(g, loops)              # FeatureCollection（LineString）
+
+from app.hotspot import HotspotParams, run_analysis
+hotspot = run_analysis(HotspotParams(), write=False)  # 网格 + Gi* + 簇 + Top20
 ```
 
 图结构：
@@ -234,6 +243,7 @@ fc = running.to_geojson(g, loops)              # FeatureCollection（LineString�
 | `docs/接口契约.md` | 前后端唯一依据（当前 v1.2：9 路由 + 前端 M3 静态图层资产） |
 | `docs/项目说明书.md` | 答辩口径、指标体系、边界 |
 | `docs/过程/开发进展-慢跑适宜性与环线.md` | 实现细节、踩过的坑、结果 |
+| `docs/过程/热点地图后端实现.md` | 热点网格/Gi*/簇/校验的模块、口径与产物 |
 | `docs/数据/数据字典-跑步数据集.md` | 评分/环线字段 |
 | `docs/数据/数据补充清单.md` | 数据从哪来、什么补不来 |
 | `docs/数据/数据现状与增补建议.md` | 现用数据审计、失效维度、可增补数据与改造公式 |

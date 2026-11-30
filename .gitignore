@@ -38,6 +38,8 @@ data/interim/amap_pilot/
 # ---------- 可重建的中间产物 ----------
 data/processed/graph/
 data/processed/running/graph/
+# 热点网格产物（build/build_hotspot_grid.py 可重建；需要随仓库分发时再单独放行）
+data/output/running/v1/hotspot/
 *.log
 *.zip
 *.pbf
