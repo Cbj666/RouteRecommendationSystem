@@ -2,7 +2,7 @@
 """热点分析的返回值模型。"""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import geopandas as gpd
@@ -20,4 +20,5 @@ class HotspotResult:
     top: list[dict]
     validation: dict
     summary: dict
+    clusters_by_size: dict[int, gpd.GeoDataFrame] = field(default_factory=dict)
     output_dir: Path | None = None

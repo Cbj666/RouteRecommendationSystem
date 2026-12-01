@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import norm, spearmanr
 
-from .config import HotspotParams, LANDMARKS
+from .config import HotspotParams, nearest_place
 
 
 def _bh_qvalues(p_values: np.ndarray) -> np.ndarray:
@@ -92,19 +92,6 @@ def add_gi_star(cells: gpd.GeoDataFrame, params: HotspotParams) -> gpd.GeoDataFr
     return out
 
 
-def _nearest_landmark(lng: float, lat: float, max_km: float) -> str | None:
-    best_name = None
-    best_km = float("inf")
-    for name, landmark_lng, landmark_lat in LANDMARKS:
-        dx = (lng - landmark_lng) * 95.5
-        dy = (lat - landmark_lat) * 111.0
-        km = math.hypot(dx, dy)
-        if km < best_km:
-            best_km = km
-            best_name = name
-    return best_name if best_km <= max_km else None
-
-
 def label_clusters(
     cells: gpd.GeoDataFrame,
     params: HotspotParams,
@@ -162,10 +149,18 @@ def label_clusters(
         else:
             lng = float(sub["center_lng"].mean())
             lat = float(sub["center_lat"].mean())
-        landmark = _nearest_landmark(lng, lat, params.landmark_max_km)
+        place = nearest_place(lng, lat, params.landmark_max_km)
+        if "road_len_m" in sub.columns and sub["road_len_m"].notna().any():
+            road_row = sub.loc[sub["road_len_m"].idxmax()]
+            road = str(road_row["road_name"]) if pd.notna(road_row["road_name"]) else "未命名道路"
+        else:
+            road = "未命名道路"
+        display_name = f"{place} · {road}"
         records.append(
             {
-                "name": landmark or "热点簇",
+                "name": display_name,
+                "place_name": place,
+                "road_name": road,
                 "mean_score": float(sub["score"].mean()),
                 "max_score": float(sub["score"].max()),
                 "cell_count": int(len(sub)),
@@ -207,7 +202,8 @@ def _empty_clusters() -> gpd.GeoDataFrame:
     return gpd.GeoDataFrame(
         {
             "cluster_id": [], "cluster_name": [], "mean_score": [], "max_score": [],
-            "cell_count": [], "len_m": [], "z_max": [], "center_lng": [],
+            "cell_count": [], "len_m": [], "z_max": [], "place_name": [],
+            "road_name": [], "center_lng": [],
             "center_lat": [], "geometry": [],
         },
         geometry="geometry",
@@ -223,7 +219,8 @@ def rank_top(cells: gpd.GeoDataFrame, limit: int) -> list[dict]:
         ["score", "len_m"], ascending=False
     ).head(limit)
     columns = [
-        "cell_id", "score", "grade", "rank", "n_seg", "len_m",
+        "cell_id", "score", "grade", "rank", "percentile", "n_seg", "len_m",
+        "place_name", "road_name",
         "s_safety", "s_green", "s_slope", "s_cross", "s_fac", "s_air",
         "is_hotspot", "cluster_id", "cluster_name", "center_lng", "center_lat",
     ]

@@ -1,37 +1,14 @@
 /**
  * 热点地图的前端示例网格。
  *
- * 真实数据将由 `build/build_hotspot_grid.py` 生成 500 m / 1 km 网格，
- * 再由同步脚本复制到 `frontend/app/public/geo/hotspot/`。这里先用 1 km
- * 都市区样本把页面结构、交互和视觉跑通，字段名与任务书保持一致，
- * 后续替换数据源即可。
+ * 仅作为“后端热点资产尚未生成”时的离线回退。正常运行时前端读取
+ * `public/geo/hotspot/` 下由 `build/build_hotspot_grid.py` 生成、再由
+ * `sync-geo.mjs` 复制的真实 500 m / 1000 m 网格。
  */
 
-export interface HotspotSubScores {
-  s_safety: number
-  s_green: number
-  s_slope: number
-  s_cross: number
-  s_fac: number
-  s_air: number
-}
+import type { HotspotCell } from '../hotspot/types'
 
-export interface HotspotCell {
-  id: string
-  name: string
-  cluster: string
-  lng: number
-  lat: number
-  widthLng: number
-  heightLat: number
-  score: number
-  grade: string
-  rank: number
-  nSeg: number
-  lenM: number
-  isHotspot: boolean
-  subs: HotspotSubScores
-}
+export type { HotspotCell } from '../hotspot/types'
 
 export const HOTSPOT_SOURCE_NOTE = '1 km 网格 · 都市区示例 · 待接入分析结果'
 

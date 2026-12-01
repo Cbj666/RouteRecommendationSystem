@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { GRADE_COLORS, GRADE_LABELS } from '../lib/color'
-import { selectedHotspot, useHotspotAsOrigin } from '../stores/hotspot'
+import { hotspotState, selectedHotspot, useHotspotAsOrigin } from '../stores/hotspot'
 
 const dimensions = [
   { key: 's_safety', label: '安全', weight: 0.36 },
@@ -47,8 +47,10 @@ function gradeColor(grade: string): string {
       </div>
 
       <dl class="meta">
+        <div><dt>百分位</dt><dd>{{ selectedHotspot.percentile != null ? selectedHotspot.percentile.toFixed(2) + '%' : '—' }}</dd></div>
         <div><dt>样本路段</dt><dd>{{ selectedHotspot.nSeg }} 段</dd></div>
         <div><dt>覆盖长度</dt><dd>{{ Math.round(selectedHotspot.lenM) }} m</dd></div>
+        <div><dt>样本判定</dt><dd>{{ selectedHotspot.eligible === false ? '样本不足' : '参与排名' }}</dd></div>
         <div><dt>热点判定</dt><dd>{{ selectedHotspot.isHotspot ? '是 · 高值簇' : '否' }}</dd></div>
       </dl>
 
@@ -74,7 +76,7 @@ function gradeColor(grade: string): string {
         以此处为起点
       </button>
       <p class="note">
-        只回填起点，不自动生成路线。当前为示例网格，接入 `grid_500m.geojson` / `grid_1000m.geojson` 后字段保持不变。
+        只回填起点，不自动生成路线。数据源：{{ hotspotState.note }}
       </p>
     </template>
     <p v-else class="empty">点击地图上的网格或左侧榜单查看详情。</p>

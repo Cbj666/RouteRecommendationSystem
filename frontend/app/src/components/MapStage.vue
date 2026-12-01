@@ -26,7 +26,11 @@ import type {
   MapLayerDef,
 } from '../types'
 
-const props = defineProps<{ comparison?: ComparisonMark[]; browse?: boolean }>()
+const props = defineProps<{
+  comparison?: ComparisonMark[]
+  browse?: boolean
+  focus?: { lng: number; lat: number; token: number } | null
+}>()
 const emit = defineEmits<{ pick: [origin: Origin] }>()
 const host = ref<HTMLDivElement | null>(null)
 const adapter = new SvgAdapter()
@@ -82,6 +86,13 @@ function zoomAt(
   const zoom = Math.min(maxZoom, Math.max(1, view.zoom * factor))
   const delta = 1 / view.zoom - 1 / zoom
   updateViewport(view.x + anchor.x * delta, view.y + anchor.y * delta, zoom)
+}
+
+/** 把指定经纬度放到画布中心；保留用户已经放大的级别，否则用 2.5x。 */
+function focusOn(lng: number, lat: number): void {
+  const zoom = viewport.value.zoom > 1.4 ? viewport.value.zoom : 2.5
+  const [x, y] = project(currentView.value, lng, lat)
+  updateViewport(x - MAP_W / (2 * zoom), y - MAP_H / (2 * zoom), zoom)
 }
 
 function onWheel(event: WheelEvent): void {
@@ -269,6 +280,9 @@ watch(activeLoop, applyRouteAndOrigin, { flush: 'post' })
 watch(() => props.browse, () => { applyRouteAndOrigin(); applyInspection() }, { flush: 'post' })
 watch(() => [inspection.selected, inspection.toilets, inspection.toiletsEnabled], applyInspection, { flush: 'post' })
 watch(() => props.comparison, applyRouteAndOrigin, { flush: 'post' })
+watch(() => props.focus?.token, () => {
+  if (props.focus) focusOn(props.focus.lng, props.focus.lat)
+}, { flush: 'post' })
 watch(() => state.extent, resetViewport)
 watch(
   () => [state.origin.lng, state.origin.lat, state.originSource],

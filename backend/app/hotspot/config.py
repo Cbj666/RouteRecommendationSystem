@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+import math
 from typing import Mapping
 
 SUB_DIMENSIONS = ("safety", "green", "slope", "cross", "fac", "air")
@@ -40,6 +41,23 @@ LANDMARKS = (
     ("后官湖", 114.250, 30.500),
 )
 
+# 区级兜底地名；只用于把“最近地名”从几个景区扩展到全市可读位置。
+DISTRICT_CENTERS = (
+    ("江岸", 114.309, 30.600),
+    ("江汉", 114.270, 30.601),
+    ("硚口", 114.214, 30.569),
+    ("汉阳", 114.218, 30.554),
+    ("武昌", 114.316, 30.554),
+    ("青山", 114.386, 30.640),
+    ("洪山", 114.343, 30.500),
+    ("东西湖", 114.137, 30.620),
+    ("汉南", 114.084, 30.309),
+    ("蔡甸", 114.029, 30.582),
+    ("江夏", 114.321, 30.376),
+    ("黄陂", 114.375, 30.882),
+    ("新洲", 114.801, 30.841),
+)
+
 
 @dataclass(frozen=True)
 class HotspotParams:
@@ -58,10 +76,14 @@ class HotspotParams:
     min_neighbor_count: int = 3
     min_cluster_cells: int = 5
     fdr_alpha: float | None = None
+    run_cluster_loops: bool = True
+    cluster_loop_max: int = 0
+    cluster_loop_target_m: float = 5000.0
     top_n: int = 20
     high_score_threshold: float = 65.0
     score_weights: Mapping[str, float] | None = None
     landmark_max_km: float = 5.0
+    road_fallback_max_m: float = 3000.0
     metric_crs: str = "EPSG:32650"
     output_crs: str = "EPSG:4326"
 
@@ -109,3 +131,29 @@ def grade_of(score: float) -> str:
         if score <= boundary:
             return label
     return GRADE_LABELS[-1]
+
+
+def nearest_place(lng: float, lat: float, max_landmark_km: float = 5.0) -> str:
+    """返回最近地名：优先内置地标，超出半径后退回最近区名。"""
+    best_name = "武汉"
+    best_km = float("inf")
+    for name, place_lng, place_lat in LANDMARKS:
+        dx = (lng - place_lng) * 95.5
+        dy = (lat - place_lat) * 111.0
+        km = math.hypot(dx, dy)
+        if km < best_km:
+            best_km = km
+            best_name = name
+    if best_km <= max_landmark_km:
+        return best_name
+
+    district_name = "武汉"
+    district_km = float("inf")
+    for name, place_lng, place_lat in DISTRICT_CENTERS:
+        dx = (lng - place_lng) * 95.5
+        dy = (lat - place_lat) * 111.0
+        km = math.hypot(dx, dy)
+        if km < district_km:
+            district_km = km
+            district_name = name
+    return district_name

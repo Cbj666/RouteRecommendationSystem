@@ -1,19 +1,25 @@
 <script setup lang="ts">
-import { HOTSPOT_SOURCE_NOTE } from '../mocks/hotspot'
+import type { HotspotScale } from '../hotspot/types'
 import {
   filteredHotspots,
+  focusHotspot,
   hotspotCount,
   hotspotState,
-  selectHotspot,
+  setFacilitiesVisible,
+  setMetroStopsVisible,
+  setRoadsVisible,
   setHotspotFilter,
+  setHotspotScale,
 } from '../stores/hotspot'
+
+const scales: HotspotScale[] = [1000, 500]
 </script>
 
 <template>
   <aside class="hotspot-rank glass" aria-label="热点排行榜">
     <header>
       <h3>武汉跑步热点地图</h3>
-      <p>{{ HOTSPOT_SOURCE_NOTE }}</p>
+      <p>{{ hotspotState.note }}</p>
     </header>
 
     <div class="filters" role="group" aria-label="热点筛选">
@@ -33,12 +39,54 @@ import {
       </button>
     </div>
 
+    <div class="filters" role="group" aria-label="网格尺度">
+      <button
+        v-for="scale in scales"
+        :key="scale"
+        type="button"
+        :class="{ on: hotspotState.scale === scale }"
+        :disabled="hotspotState.status === 'loading'"
+        @click="setHotspotScale(scale)"
+      >
+        {{ scale }} m
+      </button>
+    </div>
+
+    <div class="filters layer-filters" role="group" aria-label="底图图层">
+      <span class="layer-label">底图</span>
+      <button
+        type="button"
+        class="facility-toggle"
+        :class="{ on: hotspotState.facilitiesVisible }"
+        title="显示/隐藏运动场馆点图层"
+        @click="setFacilitiesVisible(!hotspotState.facilitiesVisible)"
+      >
+        场馆
+      </button>
+      <button
+        type="button"
+        :class="{ on: hotspotState.roadsVisible }"
+        title="显示/隐藏评分路网"
+        @click="setRoadsVisible(!hotspotState.roadsVisible)"
+      >
+        路网
+      </button>
+      <button
+        type="button"
+        :class="{ on: hotspotState.metroStopsVisible }"
+        title="显示/隐藏地铁站点"
+        @click="setMetroStopsVisible(!hotspotState.metroStopsVisible)"
+      >
+        地铁
+      </button>
+    </div>
+
     <ol class="rank-list">
       <li
         v-for="cell in filteredHotspots.slice(0, 20)"
         :key="cell.id"
         :class="{ on: cell.id === hotspotState.selectedId, hot: cell.isHotspot }"
-        @click="selectHotspot(cell.id)"
+        @click="focusHotspot(cell.id)"
       >
         <span class="rank num">{{ cell.rank }}</span>
         <span class="name">
@@ -97,6 +145,7 @@ header p {
   font-size: 11.5px;
   line-height: 1.4;
   background: rgba(255, 255, 255, 0.55);
+  white-space: nowrap;
 }
 
 .filters button.on {
@@ -106,9 +155,23 @@ header p {
   font-weight: 600;
 }
 
+.filters button:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
 .filters span {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+}
+
+.layer-filters {
+  margin-top: -4px;
+}
+
+.layer-label {
+  align-self: center;
+  font-size: 10.5px;
 }
 
 .rank-list {

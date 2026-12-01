@@ -62,6 +62,7 @@ def main() -> int:
     parser.add_argument("--score-weights", default=None, help="按 s_* 重算综合分，如 safety=0.36,green=0.26,...")
     parser.add_argument("--output", type=Path, default=paths.HOTSPOT_OUTPUT, help="输出目录")
     parser.add_argument("--skip-validation", action="store_true", help="跳过尺度和旧结果校验")
+    parser.add_argument("--skip-cluster-loops", action="store_true", help="跳过簇中心 5 km 环线验证")
     parser.add_argument("--no-write", action="store_true", help="只计算不写文件")
     args = parser.parse_args()
 
@@ -77,6 +78,7 @@ def main() -> int:
         top_n=args.top,
         high_score_threshold=args.high_score,
         score_weights=_weights(args.score_weights),
+        run_cluster_loops=not args.skip_cluster_loops,
     )
     result = run_analysis(
         params,

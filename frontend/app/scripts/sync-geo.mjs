@@ -11,6 +11,7 @@
  *   - 13 个渲染层 GeoJSON（water / green / boundary / roads / metro / bus / facilities / hotspots / air）
  *   - manifest.json：驱动前端图层；同时盘点仓库里 16 个空间数据文件
  *     （8 GeoJSON + 3 GeoPackage 文件 + 5 CSV；gpkg 与 loops.geojson 只盘点、不渲染）。
+ *   - hotspot/ 下的热点网格、热点簇、Top20、summary（可选；未生成时前端回退 mock）。
  *
  * 约定：
  *   - 目标文件 mtime >= 源文件 mtime 且非空 → 跳过重写（30 MB 的路网不重复复制）；
@@ -48,6 +49,17 @@ const SRC = {
   airStations: 'data/processed/running/v1/air_quality_stations.csv',
   loops: 'data/output/running/v1/loops.geojson',
 }
+
+// 热点分析产物是按需生成的，未生成时不应阻塞普通前端构建。
+const HOTSPOT_SRC_DIR = 'data/output/running/v1/hotspot'
+const HOTSPOT_FILES = [
+  'grid_500m.geojson',
+  'grid_1000m.geojson',
+  'hotspots.geojson',
+  'hotspots_1000m.geojson',
+  'top20.json',
+  'summary.json',
+]
 
 // ---------------------------------------------------------------------------
 // 渲染层定义（顺序即前端图层叠放/清单顺序，契约固定不可改）
@@ -152,7 +164,7 @@ const LAYERS = [
     geometry: 'point',
     source: SRC.stopsMetro,
     style: 'metroStop',
-    default: true,
+    default: false,
     extent: 'both',
     variant: null,
     variantLevel: null,
@@ -191,7 +203,7 @@ const LAYERS = [
     geometry: 'point',
     source: SRC.facilities,
     style: 'facility',
-    default: true,
+    default: false,
     extent: 'both',
     variant: null,
     variantLevel: null,
@@ -554,6 +566,27 @@ async function main() {
     }
   }
 
+  // 2b. 可选热点资产：存在才复制；不存在时前端自动回退 mock。
+  const hotspotOutDir = join(outDir, 'hotspot')
+  await mkdir(hotspotOutDir, { recursive: true })
+  const copiedHotspot = []
+  for (const file of HOTSPOT_FILES) {
+    const relSource = `${HOTSPOT_SRC_DIR}/${file}`
+    const source = await statOrNull(fromRepo(relSource))
+    if (!source) {
+      console.warn(`[sync-geo] 跳过 hotspot/${file}（尚未生成）`)
+      continue
+    }
+    const dest = join(hotspotOutDir, file)
+    if (await needsRewrite(dest, source)) {
+      await atomicCopy(fromRepo(relSource), dest)
+      console.log(`[sync-geo] 复制 hotspot/${file} ← ${relSource}`)
+    } else {
+      console.log(`[sync-geo] 跳过 hotspot/${file}（已是最新）`)
+    }
+    copiedHotspot.push(file)
+  }
+
   // 3. CSV → 点图层
   for (const config of POINT_LAYERS) {
     const dest = join(outDir, config.file)
@@ -741,6 +774,11 @@ async function main() {
       spatial_files: 16,
       layers: layers.length,
       features: layers.reduce((sum, layer) => sum + layer.count, 0),
+    },
+    hotspot: {
+      available: copiedHotspot.length === HOTSPOT_FILES.length,
+      files: copiedHotspot,
+      source: HOTSPOT_SRC_DIR,
     },
     layers,
     inventory,

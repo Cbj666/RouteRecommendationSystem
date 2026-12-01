@@ -19,6 +19,7 @@ from .. import paths
 from .config import HotspotParams
 from .grid import build_grid
 from .io import load_legacy_hotspots, load_segments, write_outputs
+from .loop_validation import validate_cluster_loops
 from .models import HotspotResult
 from .stats import (
     add_gi_star,
@@ -58,6 +59,7 @@ def _build_summary(
     params: HotspotParams,
     grids: dict[int, gpd.GeoDataFrame],
     clusters: gpd.GeoDataFrame,
+    clusters_by_size: dict[int, gpd.GeoDataFrame],
     top: list[dict],
     validation: dict,
     segment_count: int,
@@ -74,6 +76,9 @@ def _build_summary(
         "reference_grid_m": params.grid_size_m,
         "grids": {str(size): _grid_summary(cells) for size, cells in grids.items()},
         "clusters": int(len(clusters)),
+        "clusters_by_grid": {
+            str(size): int(len(frame)) for size, frame in clusters_by_size.items()
+        },
         "top": top,
         "validation": validation,
         "warnings": warnings,
@@ -105,9 +110,15 @@ def run_analysis(
     for size in params.all_grid_sizes_m:
         grids[size] = build_grid(loaded, params, grid_size_m=size)
 
-    reference = add_gi_star(grids[params.grid_size_m], params)
-    reference, clusters = label_clusters(reference, params)
-    grids[params.grid_size_m] = reference
+    clusters_by_size: dict[int, gpd.GeoDataFrame] = {}
+    output_sizes = tuple(dict.fromkeys((params.grid_size_m, *params.grid_sizes_m)))
+    for size in output_sizes:
+        grid = add_gi_star(grids[size], params)
+        grid, size_clusters = label_clusters(grid, params)
+        grids[size] = grid
+        clusters_by_size[size] = size_clusters
+    reference = grids[params.grid_size_m]
+    clusters = clusters_by_size[params.grid_size_m]
     top = rank_top(reference, params.top_n)
 
     validation: dict = {
@@ -127,13 +138,22 @@ def run_analysis(
     if legacy is None:
         warnings.append(f"未找到旧热点结果：{legacy_path or paths.HOTSPOT_LEGACY}")
 
+    if params.run_cluster_loops:
+        validation["cluster_loops"] = validate_cluster_loops(clusters, params)
+        if not validation["cluster_loops"].get("available"):
+            warnings.append(
+                "簇中心 5 km 环线验证未完成："
+                + str(validation["cluster_loops"].get("reason", "未知原因"))
+            )
+
     summary = _build_summary(
-        params, grids, clusters, top, validation, len(loaded), warnings
+        params, grids, clusters, clusters_by_size, top, validation, len(loaded), warnings
     )
     result = HotspotResult(
         params=params,
         grids=grids,
         clusters=clusters,
+        clusters_by_size=clusters_by_size,
         top=top,
         validation=validation,
         summary=summary,

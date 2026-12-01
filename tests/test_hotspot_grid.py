@@ -8,6 +8,7 @@ from shapely.geometry import LineString
 
 from app.hotspot.config import HotspotParams
 from app.hotspot.grid import build_grid
+from app.hotspot.stats import rank_top
 
 
 def _segments(rows):
@@ -100,3 +101,6 @@ def test_real_500m_grid_matches_project_contract(segments):
     assert len(cells) == 13_744
     assert int(cells["eligible"].sum()) == 11_125
     assert 56.0 < float(cells["score"].median()) < 57.0
+    top = rank_top(cells, 5)
+    assert top[0]["percentile"] == 100.0
+    assert top[0]["place_name"]

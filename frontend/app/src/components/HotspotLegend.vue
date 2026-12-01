@@ -12,6 +12,9 @@ import { GRADE_BINS, GRADE_COLORS, GRADE_LABELS } from '../lib/color'
     <div class="keys">
       <span><i class="hotspot-swatch"></i>热点格</span>
       <span><i class="selected-swatch"></i>当前格</span>
+      <span><i class="cluster-swatch"></i>热点簇</span>
+      <span><i class="number-swatch">1</i>前20</span>
+      <span><i class="insufficient-swatch"></i>样本不足</span>
     </div>
   </div>
 </template>
@@ -49,10 +52,10 @@ h5 {
 
 .keys {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
   align-items: center;
   margin-top: 7px;
-  white-space: nowrap;
 }
 
 .keys span {
@@ -76,5 +79,33 @@ h5 {
 .selected-swatch {
   border: 2px solid #1f2a26;
   background: rgba(21, 80, 60, 0.34);
+}
+
+.cluster-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 8px;
+  border: 1.5px dashed var(--accent);
+}
+
+.number-swatch {
+  display: inline-grid;
+  width: 12px;
+  height: 12px;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--accent);
+  font-size: 8px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.insufficient-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 8px;
+  border: 1px solid #cfd7d3;
+  background: #d7ddda;
 }
 </style>

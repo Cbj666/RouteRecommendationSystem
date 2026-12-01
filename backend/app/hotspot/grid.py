@@ -13,12 +13,14 @@ import numpy as np
 import pandas as pd
 import geopandas as gpd
 from shapely.geometry import box
+from scipy.spatial import cKDTree
 
 from .config import (
     SUB_COLUMNS,
     SUB_DIMENSIONS,
     HotspotParams,
     grade_of,
+    nearest_place,
 )
 
 
@@ -114,6 +116,12 @@ def build_grid(
             "iy": iy,
             "length_m": length,
             "score": score,
+            "road_name": (
+                gdf["name"].fillna("").astype(str).str.strip().replace("", "未命名道路")
+                if "name" in gdf.columns
+                else pd.Series("未命名道路", index=gdf.index)
+            ).to_numpy(),
+            "road_len_m": length,
             "w_score": score * length,
             "w_high": np.where(score >= params.high_score_threshold, length, 0.0),
         }
@@ -135,6 +143,39 @@ def build_grid(
     agg["score"] = agg["w_score"] / agg["len_m"]
     agg["score_simple"] = grouped["score"].mean().to_numpy()
     agg["high_score_len_share"] = agg["w_high"] / agg["len_m"]
+    all_longest = (
+        frame.sort_values(["ix", "iy", "road_len_m"], ascending=[True, True, False])
+        .drop_duplicates(["ix", "iy"])[["ix", "iy", "road_name", "road_len_m"]]
+    )
+    named_longest = (
+        frame.loc[frame["road_name"] != "未命名道路"]
+        .sort_values(["ix", "iy", "road_len_m"], ascending=[True, True, False])
+        .drop_duplicates(["ix", "iy"])[["ix", "iy", "road_name", "road_len_m"]]
+    )
+    longest = all_longest.merge(
+        named_longest, on=["ix", "iy"], how="left", suffixes=("_all", "_named")
+    )
+    longest["road_name"] = longest["road_name_named"].fillna(longest["road_name_all"])
+    longest["road_len_m"] = longest["road_len_m_named"].fillna(longest["road_len_m_all"])
+    agg = agg.merge(
+        longest[["ix", "iy", "road_name", "road_len_m"]], on=["ix", "iy"], how="left"
+    )
+    # 格内没有命名路段时，用 3 km 内最近命名道路兜底；再远就保留“未命名道路”。
+    named = frame["road_name"].to_numpy() != "未命名道路"
+    if named.any():
+        named_xy = np.column_stack(
+            [mid.x.to_numpy()[named], mid.y.to_numpy()[named]]
+        )
+        named_names = frame.loc[named, "road_name"].to_numpy()
+        tree = cKDTree(named_xy)
+        missing = agg["road_name"].to_numpy() == "未命名道路"
+        for pos in np.flatnonzero(missing):
+            ix, iy = int(agg.iloc[pos]["ix"]), int(agg.iloc[pos]["iy"])
+            distance, named_pos = tree.query(
+                [(ix + 0.5) * size, (iy + 0.5) * size], k=1
+            )
+            if distance <= params.road_fallback_max_m:
+                agg.iloc[pos, agg.columns.get_loc("road_name")] = named_names[named_pos]
     for dimension in SUB_DIMENSIONS:
         agg[f"s_{dimension}"] = agg[f"w_{dimension}"] / agg["len_m"]
 
@@ -144,9 +185,17 @@ def build_grid(
     eligible_index = agg.loc[agg["eligible"]].sort_values(
         ["score", "len_m"], ascending=False
     ).index
+    count = len(eligible_index)
     agg.loc[eligible_index, "rank"] = pd.Series(
-        np.arange(1, len(eligible_index) + 1), index=eligible_index, dtype="Int64"
+        np.arange(1, count + 1), index=eligible_index, dtype="Int64"
     )
+    agg["percentile"] = pd.Series(pd.NA, index=agg.index, dtype="Float64")
+    agg.loc[eligible_index, "percentile"] = pd.Series(
+        (count - np.arange(count)) / max(1, count) * 100.0,
+        index=eligible_index,
+        dtype="Float64",
+    )
+    agg["percentile"] = agg["percentile"].round(2)
 
     geometry = [
         box(row.ix * size, row.iy * size, (row.ix + 1) * size, (row.iy + 1) * size)
@@ -161,6 +210,10 @@ def build_grid(
     centers = gpd.GeoSeries(metric_centers, crs=params.metric_crs).to_crs(params.output_crs)
     cells["center_lng"] = centers.x.to_numpy()
     cells["center_lat"] = centers.y.to_numpy()
+    cells["place_name"] = [
+        nearest_place(float(lng), float(lat), params.landmark_max_km)
+        for lng, lat in zip(cells["center_lng"], cells["center_lat"])
+    ]
     return cells.to_crs(params.output_crs)
 
 
@@ -168,6 +221,7 @@ def _empty_grid(params: HotspotParams) -> gpd.GeoDataFrame:
     columns = [
         "ix", "iy", "n_seg", "len_m", "score", "score_simple",
         "high_score_len_share", *SUB_COLUMNS, "grade", "eligible", "rank",
+        "percentile", "road_name", "road_len_m", "place_name",
         "cell_id", "center_lng", "center_lat", "geometry",
     ]
     return gpd.GeoDataFrame({column: [] for column in columns}, crs=params.output_crs)

@@ -56,7 +56,8 @@ def cells_to_feature_collection(cells: gpd.GeoDataFrame) -> dict:
     """网格 → GeoJSON FeatureCollection（属性名保持 snake_case）。"""
     columns = [
         "cell_id", "ix", "iy", "score", "score_simple", "grade", "rank",
-        "n_seg", "len_m", "eligible", "high_score_len_share",
+        "percentile", "n_seg", "len_m", "eligible", "high_score_len_share",
+        "place_name", "road_name", "road_len_m",
         *SUB_COLUMNS, "neighbor_count", "z_score", "p_value", "q_value",
         "is_hotspot", "cluster_id", "cluster_name", "center_lng", "center_lat",
     ]
@@ -78,7 +79,7 @@ def cells_to_feature_collection(cells: gpd.GeoDataFrame) -> dict:
 def clusters_to_feature_collection(clusters: gpd.GeoDataFrame) -> dict:
     columns = [
         "cluster_id", "cluster_name", "mean_score", "max_score", "cell_count",
-        "len_m", "z_max", "center_lng", "center_lat",
+        "len_m", "z_max", "place_name", "road_name", "center_lng", "center_lat",
     ]
     features = []
     for _, row in clusters.iterrows():
@@ -126,7 +127,16 @@ def write_outputs(result, output_dir: Path | None = None) -> Path:
             target / f"grid_{size}m.csv", index=False, encoding="utf-8-sig"
         )
 
-    _write_json(target / "hotspots.geojson", clusters_to_feature_collection(result.clusters))
+    hotspot_files = []
+    for size in result.params.grid_sizes_m:
+        clusters = result.clusters_by_size.get(size, result.clusters)
+        filename = (
+            "hotspots.geojson"
+            if size == result.params.grid_size_m
+            else f"hotspots_{size}m.geojson"
+        )
+        _write_json(target / filename, clusters_to_feature_collection(clusters))
+        hotspot_files.append(filename)
     _write_json(target / "top20.json", result.top)
     try:
         relative_target = target.resolve().relative_to(paths.PROJECT).as_posix()
@@ -135,7 +145,7 @@ def write_outputs(result, output_dir: Path | None = None) -> Path:
     result.summary["outputs"] = {
         "directory": relative_target,
         "grids": [f"grid_{size}m.geojson" for size in result.params.grid_sizes_m],
-        "hotspots": "hotspots.geojson",
+        "hotspots": hotspot_files,
         "top": "top20.json",
         "summary": "summary.json",
     }
