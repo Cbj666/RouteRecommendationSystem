@@ -69,10 +69,15 @@ let panState: {
   baseX: number
   baseY: number
   zoom: number
-  /** viewBox 单位 / CSS px */
-  perPx: number
-  /** 每一侧可平移余量（CSS px） */
-  padPx: number
+  /** viewBox 单位 / 屏幕 CSS px */
+  perPxX: number
+  perPxY: number
+  /** 屏幕 px / 元素本地 CSS px（消除 .stage scale() 导致的拖动与松手位移差） */
+  scaleX: number
+  scaleY: number
+  /** 每侧可平移余量（屏幕 CSS px） */
+  padX: number
+  padY: number
 } | null = null
 let lastDrag = { x: 0, y: 0 }
 
@@ -366,29 +371,36 @@ function onPointerDown(event: PointerEvent): void {
 
 /** 在给定指针位置开始一段合成器平移 */
 function beginPan(current: { x: number; y: number }): void {
-  const rect = host.value?.getBoundingClientRect()
-  if (!rect || rect.width <= 0) return
-  const padPx = adapter.beginPan()
-  if (padPx <= 0) return
+  const el = host.value
+  const rect = el?.getBoundingClientRect()
+  if (!el || !rect || rect.width <= 0 || rect.height <= 0) return
+  const pad = adapter.beginPan()
+  if (!pad) return
+  const scaleX = el.clientWidth > 0 ? rect.width / el.clientWidth : 1
+  const scaleY = el.clientHeight > 0 ? rect.height / el.clientHeight : 1
   panState = {
     startX: current.x,
     startY: current.y,
     baseX: viewport.value.x,
     baseY: viewport.value.y,
     zoom: viewport.value.zoom,
-    perPx: MAP_W / rect.width / viewport.value.zoom,
-    padPx,
+    perPxX: MAP_W / rect.width / viewport.value.zoom,
+    perPxY: MAP_H / rect.height / viewport.value.zoom,
+    scaleX,
+    scaleY,
+    padX: pad.padX,
+    padY: pad.padY,
   }
 }
 
-/** 把平移位移限制在地图范围内（否则会拖出空白边），返回夹紧后的 CSS px 位移 */
+/** 把平移位移限制在地图范围内（否则会拖出空白边），返回夹紧后的屏幕 CSS px 位移 */
 function clampPan(dx: number, dy: number, pan: NonNullable<typeof panState>): [number, number] {
   const spanX = MAP_W - MAP_W / pan.zoom
   const spanY = MAP_H - MAP_H / pan.zoom
-  const minDx = (pan.baseX - spanX) / pan.perPx
-  const maxDx = pan.baseX / pan.perPx
-  const minDy = (pan.baseY - spanY) / pan.perPx
-  const maxDy = pan.baseY / pan.perPx
+  const minDx = (pan.baseX - spanX) / pan.perPxX
+  const maxDx = pan.baseX / pan.perPxX
+  const minDy = (pan.baseY - spanY) / pan.perPxY
+  const maxDy = pan.baseY / pan.perPxY
   return [
     Math.min(maxDx, Math.max(minDx, dx)),
     Math.min(maxDy, Math.max(minDy, dy)),
@@ -399,8 +411,8 @@ function clampPan(dx: number, dy: number, pan: NonNullable<typeof panState>): [n
 function commitPan(): void {
   if (!panState) return
   const [dx, dy] = clampPan(lastDrag.x - panState.startX, lastDrag.y - panState.startY, panState)
-  const x = panState.baseX - dx * panState.perPx
-  const y = panState.baseY - dy * panState.perPx
+  const x = panState.baseX - dx * panState.perPxX
+  const y = panState.baseY - dy * panState.perPxY
   const zoom = panState.zoom
   panState = null
   adapter.endPan(x, y, zoom)
@@ -431,19 +443,19 @@ function onPointerMove(event: PointerEvent): void {
             panState,
           )
           if (
-            Math.abs(dx) > panState.padPx * 0.7 ||
-            Math.abs(dy) > panState.padPx * 0.7
+            Math.abs(dx) > panState.padX * 0.7 ||
+            Math.abs(dy) > panState.padY * 0.7
           ) {
             // 超出过扫描余量：先落到已拖到的位置，再向外多画一圈重新锚定
-            const x = panState.baseX - dx * panState.perPx
-            const y = panState.baseY - dy * panState.perPx
+            const x = panState.baseX - dx * panState.perPxX
+            const y = panState.baseY - dy * panState.perPxY
             const zoom = panState.zoom
             adapter.endPan(x, y, zoom)
             viewport.value = { x, y, zoom }
             panState = null
             beginPan(current)
           } else {
-            adapter.panBy(dx, dy)
+            adapter.panBy(dx / panState.scaleX, dy / panState.scaleY)
           }
           return
         }
@@ -944,10 +956,6 @@ onBeforeUnmount(() => {
 .map-frame.dragging .poi-tooltip,
 .map-frame.dragging .poi-popover {
   display: none;
-}
-
-.map-frame.dragging :deep(.hotspot-overlay) {
-  opacity: 0;
 }
 
 .poi-tooltip {

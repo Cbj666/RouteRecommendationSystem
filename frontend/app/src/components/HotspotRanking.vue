@@ -118,7 +118,7 @@ function clearRegion(): void {
   position: absolute;
   top: 88px;
   left: 24px;
-  bottom: 24px;
+  bottom: 48px;
   width: 306px;
   padding: 18px;
   z-index: 4;

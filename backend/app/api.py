@@ -979,6 +979,29 @@ def hotspot() -> JSONResponse:
     return JSONResponse(content=payload, headers={"Cache-Control": "public, max-age=300"})
 
 
+@app.get(
+    "/api/snap-land",
+    summary="若坐标位于水体内部，自动吸附到最近陆地路网节点",
+)
+def snap_land(
+    lng: float = Query(..., description="WGS84 经度"),
+    lat: float = Query(..., description="WGS84 纬度"),
+) -> dict[str, Any]:
+    """供热点页「以此为环线起点」调用：网格几何中心落在江/湖内部时自动吸附到最近岸边陆地。"""
+    if not (math.isfinite(lng) and math.isfinite(lat)):
+        raise HTTPException(status_code=422, detail="经纬度不是有限数")
+    if not datasets.point_in_water(lng, lat):
+        return {"lng": lng, "lat": lat, "snapped": False, "distance_m": 0.0}
+    graph = _graph()
+    node, dist = graph.nearest_land(lng, lat, datasets.point_in_water)
+    return {
+        "lng": round(float(graph.lng[node]), 6),
+        "lat": round(float(graph.lat[node]), 6),
+        "snapped": True,
+        "distance_m": round(float(dist), 1),
+    }
+
+
 @app.get("/api/layers", summary="数据目录（字段、数量、来源、更新时间）")
 def layers() -> dict:
     """前端可用它判断图层是否就绪、字段含义，以及数据文件更新时间。"""

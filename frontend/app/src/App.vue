@@ -222,6 +222,8 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  transform: none !important;
+  cursor: default;
 }
 
 /* 图层面板放在路线设置与结果之后。 */

@@ -1,7 +1,7 @@
 import { computed, reactive } from 'vue'
-import { apiMessage, fetchHotspot } from '../api/client'
+import { apiMessage, fetchHotspot, snapToLand } from '../api/client'
 import type { HotspotCell, HotspotPayload } from '../types'
-import { setOrigin, state } from './planner'
+import { setLoopOrigin, state } from './planner'
 
 export type HotspotFilter = 'all' | 'hotspot'
 
@@ -184,15 +184,16 @@ export function setHotspotFilter(filter: HotspotFilter): void {
   }
 }
 
-/** 回填起点并跳到环线页；setOrigin 会按新起点生成一次路线。 */
-export function useHotspotAsOrigin(): void {
+/** 切换为环线模式、回填起点（中心在水体时自动吸附到最近陆地）并跳到环线页生成路线。 */
+export async function useHotspotAsOrigin(): Promise<void> {
   const cell = selectedHotspot.value
   if (!cell) return
-  setOrigin(
+  const landed = await snapToLand(cell.lng, cell.lat)
+  setLoopOrigin(
     {
-      name: `${cell.name}（热点网格）`,
-      lng: cell.lng,
-      lat: cell.lat,
+      name: landed.snapped ? `${cell.name}（已吸附至岸边）` : `${cell.name}（热点网格）`,
+      lng: landed.lng,
+      lat: landed.lat,
     },
     'custom',
   )

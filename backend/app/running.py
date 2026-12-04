@@ -89,6 +89,23 @@ class RunGraph:
         d, i = self._tree.query([x, y], k=1)
         return int(i), float(d)
 
+    def nearest_land(self, lng: float, lat: float, is_in_water) -> tuple[int, float]:
+        """把水体内的坐标吸附到最近的不在水体内的陆地路网节点，返回节点索引与距离。"""
+        self.warm()
+        x, y = _utm(lng, lat)
+        for k in (16, 64, 256, 1024, 4096):
+            kk = min(k, self.n)
+            dists, idxs = self._tree.query([x, y], k=kk)
+            if kk == 1:
+                dists, idxs = [dists], [idxs]
+            for d, i in zip(dists, idxs):
+                idx = int(i)
+                if not is_in_water(float(self.lng[idx]), float(self.lat[idx])):
+                    return idx, float(d)
+            if kk == self.n:
+                break
+        return self.nearest(lng, lat)
+
 
 def _utm(lng, lat):
     """把 WGS84 坐标投影到 UTM 50N；同时支持标量和数组。"""

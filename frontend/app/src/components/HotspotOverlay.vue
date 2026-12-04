@@ -138,6 +138,7 @@ const draftPath = computed(() => shapePath(props.draft))
       stroke="#1f2a26"
       stroke-width="2.4"
       stroke-linejoin="round"
+      vector-effect="non-scaling-stroke"
     />
     <path
       v-if="veilPath"
@@ -174,7 +175,7 @@ const draftPath = computed(() => shapePath(props.draft))
 .hotspot-overlay {
   position: absolute;
   inset: 0;
-  z-index: 0;
+  z-index: 1;
   width: 100%;
   height: 100%;
   pointer-events: none;
