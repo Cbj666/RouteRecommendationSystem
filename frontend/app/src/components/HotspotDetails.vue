@@ -71,10 +71,10 @@ function gradeColor(grade: string): string {
       </p>
 
       <button type="button" class="cta" @click="useHotspotAsOrigin">
-        以此处为起点
+        以此为环线起点
       </button>
       <p class="note">
-        只回填起点，不自动生成路线。网格由离线脚本按 2.5 km 聚合，评分为样本路段的长度加权平均。
+        点击后自动切换为环线模式并生成路线（若网格中心位于水体，将自动吸附到最近陆地）。网格由离线脚本按 2.5 km 聚合，评分为样本路段的长度加权平均。
       </p>
     </template>
     <p v-else class="empty">点击地图上的网格或左侧榜单查看详情。</p>

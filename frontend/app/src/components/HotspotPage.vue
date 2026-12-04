@@ -25,14 +25,23 @@ const pixelBox = ref('0 0 1600 1000')
 const draft = ref<RegionShape | null>(null)
 let frame: HTMLElement | null = null
 let svg: SVGSVGElement | null = null
+let overlayEl: SVGSVGElement | null = null
 let observer: MutationObserver | null = null
 let drawStart: { lng: number; lat: number; x: number; y: number } | null = null
 let suppressNextClick = false
 
 const METERS_PER_DEG_LAT = 111_320
 
-function syncPixelBox(): void {
-  if (svg) pixelBox.value = svg.getAttribute('viewBox') || '0 0 1600 1000'
+function syncOverlayWithSvg(): void {
+  if (!svg) return
+  pixelBox.value = svg.getAttribute('viewBox') || '0 0 1600 1000'
+  if (!overlayEl) return
+  overlayEl.style.width = svg.style.width
+  overlayEl.style.height = svg.style.height
+  overlayEl.style.left = svg.style.left
+  overlayEl.style.top = svg.style.top
+  overlayEl.style.transform = svg.style.transform
+  overlayEl.style.willChange = svg.style.willChange
 }
 
 function onMapClick(event: MouseEvent): void {
@@ -166,17 +175,17 @@ onMounted(() => {
   if (frame) {
     // 覆盖层跟随地图框，而不是整个 stage；否则移动端会按整页高度拉伸。
     if (getComputedStyle(frame).position === 'static') frame.style.position = 'relative'
-    const overlay = root.value?.querySelector('.hotspot-overlay') as SVGElement | null
+    overlayEl = (root.value?.querySelector('.hotspot-overlay') as SVGSVGElement | null) ?? null
     const controls = frame.querySelector('.map-controls')
-    if (overlay) frame.insertBefore(overlay, controls)
+    if (overlayEl) frame.insertBefore(overlayEl, controls)
     frame.addEventListener('click', onMapClick, true)
     frame.addEventListener('pointerdown', onDrawDown, true)
   }
   window.addEventListener('keydown', onKeydown)
   if (svg) {
-    syncPixelBox()
-    observer = new MutationObserver(syncPixelBox)
-    observer.observe(svg, { attributes: true, attributeFilter: ['viewBox'] })
+    syncOverlayWithSvg()
+    observer = new MutationObserver(syncOverlayWithSvg)
+    observer.observe(svg, { attributes: true, attributeFilter: ['viewBox', 'style'] })
   }
 })
 
@@ -227,7 +236,11 @@ onBeforeUnmount(() => {
 
   .hotspot-page :deep(.hotspot-rank) { order: 1; }
   .hotspot-page :deep(.hotspot-detail) { order: 2; }
-  .hotspot-page :deep(.hotspot-legend) { order: 3; }
+  .hotspot-page :deep(.hotspot-legend) {
+    order: 3;
+    transform: none !important;
+    cursor: default;
+  }
   .hotspot-page :deep(.foot) { order: 4; }
 }
 </style>

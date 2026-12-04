@@ -306,3 +306,26 @@ export async function fetchHotspot(signal?: AbortSignal): Promise<HotspotPayload
     }
   }
 }
+
+export interface SnapLandResult {
+  lng: number
+  lat: number
+  snapped: boolean
+  distance_m: number
+}
+
+/**
+ * GET /api/snap-land —— 若坐标落在水体内部，自动吸附到最近陆地路网节点。
+ * mock 模式或后端不可用时直接回退原坐标，不阻塞跳转。
+ */
+export async function snapToLand(lng: number, lat: number): Promise<SnapLandResult> {
+  if (USE_MOCK) {
+    return { lng, lat, snapped: false, distance_m: 0 }
+  }
+  try {
+    const q = new URLSearchParams({ lng: String(lng), lat: String(lat) })
+    return await getJson<SnapLandResult>(`/api/snap-land?${q}`)
+  } catch {
+    return { lng, lat, snapped: false, distance_m: 0 }
+  }
+}

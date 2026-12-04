@@ -251,6 +251,23 @@ export function setOrigin(origin: Origin, source: PlannerState['originSource'] =
   void generate()
 }
 
+/** 强制切换到环线模式并设置起点（供热点地图「以此为环线起点」跳转使用） */
+export function setLoopOrigin(
+  origin: Origin,
+  source: PlannerState['originSource'] = 'custom',
+): void {
+  if (state.mode !== 'loop') {
+    controller?.abort()
+    requestId++
+    state.mode = 'loop'
+    state.onewayError = ''
+    state.routeNotice = ''
+  }
+  state.origin = origin
+  state.originSource = source
+  void generate()
+}
+
 /* ------------------------------------------------------------------
  * 地点搜索（GET /api/places/search）
  * ------------------------------------------------------------------ */

@@ -167,22 +167,23 @@ export class SvgAdapter implements MapAdapter {
    * 高 DPI 下不再每帧重绘整个 SVG。
    * @returns 每一侧可平移的余量（CSS px）；0 表示当前不可用（调用方回退到改 viewBox）。
    */
-  beginPan(): number {
+  beginPan(): { padX: number; padY: number } | null {
     const svg = this.svg
     const host = this.host
-    if (!svg || !host || this.panActive) return 0
+    if (!svg || !host || this.panActive) return null
     const rect = host.getBoundingClientRect()
-    if (!rect.width || !rect.height) return 0
+    if (!rect.width || !rect.height) return null
     this.panActive = true
     this.panPad = PAN_PAD
     const pct = PAN_PAD * 100
+    svg.style.position = 'relative'
     svg.style.width = `${100 + 2 * pct}%`
     svg.style.height = `${100 + 2 * pct}%`
-    svg.style.marginLeft = `${-pct}%`
-    svg.style.marginTop = `${-pct}%`
+    svg.style.left = `${-pct}%`
+    svg.style.top = `${-pct}%`
     svg.style.willChange = 'transform'
     this.applyPanBox()
-    return PAN_PAD * rect.width
+    return { padX: PAN_PAD * rect.width, padY: PAN_PAD * rect.height }
   }
 
   private applyPanBox(): void {
@@ -210,10 +211,11 @@ export class SvgAdapter implements MapAdapter {
     this.panActive = false
     if (svg) {
       svg.style.transform = ''
+      svg.style.position = ''
       svg.style.width = ''
       svg.style.height = ''
-      svg.style.marginLeft = ''
-      svg.style.marginTop = ''
+      svg.style.left = ''
+      svg.style.top = ''
       svg.style.willChange = ''
     }
     this.setViewport(x, y, zoom)
@@ -771,7 +773,7 @@ export class SvgAdapter implements MapAdapter {
       d: parts.join(''),
       fill: style.fill,
       'fill-opacity': style.opacity,
-      'fill-rule': 'evenodd',
+      'fill-rule': 'nonzero',
       stroke: 'none',
     }
     if ('stroke' in style) {
