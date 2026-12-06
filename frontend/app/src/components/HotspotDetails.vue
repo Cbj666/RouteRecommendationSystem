@@ -7,8 +7,8 @@ const dimensions = [
   { key: 's_safety', label: '安全', weight: 0.36 },
   { key: 's_green', label: '绿化', weight: 0.26 },
   { key: 's_slope', label: '坡度', weight: 0.06 },
-  { key: 's_cross', label: '过街', weight: 0.15 },
-  { key: 's_fac', label: '设施', weight: 0.06 },
+  { key: 's_cross', label: '过街', weight: 0.10 },
+  { key: 's_fac', label: '设施', weight: 0.11 },
   { key: 's_air', label: '空气', weight: 0.11 },
 ] as const
 
@@ -31,7 +31,7 @@ function gradeColor(grade: string): string {
     <template v-if="selectedHotspot">
       <div class="head">
         <div>
-          <p class="eyebrow">{{ selectedHotspot.isHotspot ? '高值聚集格' : '网格单元' }}<template v-if="selectedHotspot.rank > 0"> · 第 {{ selectedHotspot.rank }} 名</template><template v-else> · 样本不足 1 km</template></p>
+          <p class="eyebrow">{{ selectedHotspot.isHotspot ? '高值聚集格' : '网格单元' }}<template v-if="selectedHotspot.rank > 0"> · 第 {{ selectedHotspot.rank }} 名</template><template v-else> · 样本不足 10 km / 20 段</template></p>
           <h3>{{ selectedHotspot.name }}</h3>
           <p class="cluster">{{ selectedHotspot.cluster }}</p>
         </div>
@@ -43,7 +43,7 @@ function gradeColor(grade: string): string {
       <div class="score-box">
         <strong class="num">{{ selectedHotspot.score.toFixed(1) }}</strong>
         <span>/ 100</span>
-        <small>格内按路段长度加权</small>
+        <small>格内前 30% 优质路段加权</small>
       </div>
 
       <dl class="meta">
@@ -74,7 +74,7 @@ function gradeColor(grade: string): string {
         以此为环线起点
       </button>
       <p class="note">
-        点击后自动切换为环线模式并生成路线（若网格中心位于水体，将自动吸附到最近陆地）。网格由离线脚本按 2.5 km 聚合，评分为样本路段的长度加权平均。
+        点击后自动切换为环线模式并生成路线（若网格中心位于水体，将自动吸附到最近陆地）。网格由离线脚本按 2.5 km 聚合，评分为格内前 30% 优质路段的长度加权平均（热点需 ≥ 72 分且 ≥ 10 km、20 段）。
       </p>
     </template>
     <p v-else class="empty">点击地图上的网格或左侧榜单查看详情。</p>

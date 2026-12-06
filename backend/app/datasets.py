@@ -315,6 +315,7 @@ def toilets() -> gpd.GeoDataFrame:
 
 # 热点网格 JSON 缓存；文件由 build_hotspot_grid.py 生成，服务端只读不重算
 _hotspot: dict[str, Any] | None = None
+_hotspot_mtime: float = 0.0
 _hotspot_lock = threading.Lock()
 
 
@@ -334,12 +335,21 @@ def _load_hotspot() -> dict[str, Any]:
 
 
 def hotspot() -> dict[str, Any]:
-    """返回缓存的全城 1 km 热点网格（前端 /api/hotspot 的响应体）。"""
-    global _hotspot
-    if _hotspot is None:
+    """返回缓存的全城热点网格（前端 /api/hotspot 的响应体）；文件更新时自动重载。"""
+    global _hotspot, _hotspot_mtime
+    try:
+        mtime = HOTSPOT_JSON.stat().st_mtime
+    except OSError:
+        mtime = 0.0
+    if _hotspot is None or mtime != _hotspot_mtime:
         with _hotspot_lock:
-            if _hotspot is None:
+            try:
+                mtime = HOTSPOT_JSON.stat().st_mtime
+            except OSError:
+                mtime = 0.0
+            if _hotspot is None or mtime != _hotspot_mtime:
                 _hotspot = _load_hotspot()
+                _hotspot_mtime = mtime
     return _hotspot
 
 

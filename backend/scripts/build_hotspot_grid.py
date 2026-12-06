@@ -13,9 +13,9 @@
 默认 2.5 km：全市域约 1,200 格，城市级视野下色块更大、每格样本也更足。
 
 口径：
-- 综合分 = 汇总路段 ``score × length_m`` / 汇总长度，与矢量评分口径一致；
+- 综合分 = 按热点专用权重（过街 0.10、设施 0.11，其余同主表）重算路段分，取格内**前 30% 优质路段**的长度加权均值；
 - 分档沿用 v2 的 35/50/65/80；
-- 热点格 = 综合分 ≥ 65（「好」及以上）且样本长度 ≥ 1000 m，避免单段路撑起一格；
+- 热点格 = 综合分 ≥ 72 且样本长度 ≥ 10 km、路段 ≥ 20 段，避免单段孤立路撑起伪热点；
 - 格子名称取最近的休闲旅游/交通设施/运动场馆地标，超过 1.2 km 补方位词，
   仅用于展示，不参与评分。
 
@@ -56,6 +56,20 @@ OUT_GEO_NAME = "grid.geojson"
 
 GRADE_BINS = [35, 50, 65, 80]
 GRADE_LABELS = ["差", "一般", "较好", "好", "很好"]
+
+# 热点网格专用口径：过街权重降 0.05 给设施，并取格内前 30% 优质路段
+HOTSPOT_WEIGHTS = {
+    "s_safety": 0.36,
+    "s_green": 0.26,
+    "s_slope": 0.06,
+    "s_cross": 0.10,
+    "s_fac": 0.11,
+    "s_air": 0.11,
+}
+TOP_FRACTION = 0.30
+HOTSPOT_SCORE_MIN = 72.0
+MIN_LEN_M = 10000.0
+MIN_SEG_COUNT = 20
 
 # 命名用锚点：地标名称里混有大量连锁店/银行，先过滤再取最近点
 ANCHOR_BLOCKLIST = re.compile(
@@ -196,6 +210,42 @@ def label_cells(cells: pd.DataFrame, anchors: pd.DataFrame) -> pd.DataFrame:
     return cells
 
 
+def _top_fraction_weighted_means(
+    df_group: pd.DataFrame,
+    score_col: str,
+    value_cols: list[str],
+    frac: float = TOP_FRACTION,
+) -> dict[str, float]:
+    """按 score_col 降序取格内前 frac 长度的路段，返回各列的长度加权均值。"""
+    lengths = df_group["w"].to_numpy()
+    total = float(lengths.sum())
+    if total <= 0:
+        return {c: 0.0 for c in [score_col, *value_cols]}
+
+    target = total * frac
+    scores = df_group[score_col].to_numpy()
+    order = np.argsort(-scores, kind="mergesort")
+    l_sorted = lengths[order]
+    cum = np.cumsum(l_sorted)
+    idx = int(np.searchsorted(cum, target, side="left"))
+
+    all_cols = [score_col, *value_cols]
+    if idx >= len(l_sorted):
+        return {
+            c: float((df_group[c].to_numpy()[order] * l_sorted).sum() / total)
+            for c in all_cols
+        }
+
+    prev_cum = float(cum[idx - 1]) if idx > 0 else 0.0
+    rem = max(0.0, target - prev_cum)
+    out: dict[str, float] = {}
+    for c in all_cols:
+        arr = df_group[c].to_numpy()[order]
+        w_sum = float((arr[:idx] * l_sorted[:idx]).sum()) + float(arr[idx]) * rem
+        out[c] = w_sum / target
+    return out
+
+
 def aggregate(segments: pd.DataFrame, cell_lng: float, cell_lat: float) -> tuple[pd.DataFrame, list[float]]:
     """按网格聚合路段，返回（格子表, 覆盖范围 [minLng, minLat, maxLng, maxLat]）。"""
     lng0 = math.floor(float(segments["lng"].min()) / cell_lng) * cell_lng
@@ -205,23 +255,27 @@ def aggregate(segments: pd.DataFrame, cell_lng: float, cell_lat: float) -> tuple
 
     weighted = segments.copy()
     weighted["w"] = weighted["length_m"].clip(lower=1e-6)
-    for col_name in ("score", "s_safety", "s_green", "s_slope", "s_cross", "s_fac", "s_air"):
-        weighted[f"w_{col_name}"] = weighted[col_name] * weighted["w"]
+    weighted["hotspot_score"] = sum(
+        weighted[dim] * weight for dim, weight in HOTSPOT_WEIGHTS.items()
+    )
     weighted["row"] = row
     weighted["col"] = col
 
-    grouped = weighted.groupby(["row", "col"], sort=True)
-    cells = grouped.agg(
-        nSeg=("w", "size"),
-        lenM=("w", "sum"),
-        **{f"w_{c}": (f"w_{c}", "sum") for c in
-           ("score", "s_safety", "s_green", "s_slope", "s_cross", "s_fac", "s_air")},
-    ).reset_index()
-
-    for c in ("score", "s_safety", "s_green", "s_slope", "s_cross", "s_fac", "s_air"):
-        cells[c] = cells[f"w_{c}"] / cells["lenM"]
-    cells = cells.drop(columns=[f"w_{c}" for c in
-                                ("score", "s_safety", "s_green", "s_slope", "s_cross", "s_fac", "s_air")])
+    sub_cols = ["s_safety", "s_green", "s_slope", "s_cross", "s_fac", "s_air"]
+    records = []
+    for (r_idx, c_idx), grp in weighted.groupby(["row", "col"], sort=True):
+        means = _top_fraction_weighted_means(grp, "hotspot_score", sub_cols, frac=TOP_FRACTION)
+        rec = {
+            "row": int(r_idx),
+            "col": int(c_idx),
+            "nSeg": int(len(grp)),
+            "lenM": float(grp["w"].sum()),
+            "score": means["hotspot_score"],
+        }
+        for c in sub_cols:
+            rec[c] = means[c]
+        records.append(rec)
+    cells = pd.DataFrame(records)
 
     cells["lng"] = (lng0 + (cells["col"] + 0.5) * cell_lng).round(6)
     cells["lat"] = (lat0 + (cells["row"] + 0.5) * cell_lat).round(6)
@@ -229,7 +283,7 @@ def aggregate(segments: pd.DataFrame, cell_lng: float, cell_lat: float) -> tuple
     cells["widthLng"] = round(cell_lng, 6)
     cells["heightLat"] = round(cell_lat, 6)
     cells["score"] = cells["score"].round(2)
-    for c in ("s_safety", "s_green", "s_slope", "s_cross", "s_fac", "s_air"):
+    for c in sub_cols:
         cells[c] = cells[c].round(2)
 
     view = [
@@ -250,11 +304,12 @@ def build_payload(cells: pd.DataFrame, view: list[float], cell_lng: float, cell_
                   segments: pd.DataFrame) -> dict:
     """把聚合结果整理成前端 /api/hotspot 的响应结构。"""
     cells["grade"] = cells["score"].map(grade_of)
-    cells["isHotspot"] = (cells["score"] >= 65) & (cells["lenM"] >= 1000)
+    eligible = (cells["lenM"] >= MIN_LEN_M) & (cells["nSeg"] >= MIN_SEG_COUNT)
+    cells["isHotspot"] = (cells["score"] >= HOTSPOT_SCORE_MIN) & eligible
 
-    # 榜单口径：样本长度 ≥ 1 km 才参与排序，避免一格只有几十米路段却排第一
+    # 榜单口径：样本长度 ≥ 10 km 且路段 ≥ 20 段才参与排序，避免孤立路排第一
     cells["rank"] = 0
-    rankable = cells.index[cells["lenM"] >= 1000]
+    rankable = cells.index[eligible]
     order = cells.loc[rankable].sort_values("score", ascending=False).index
     ranks = {idx: i + 1 for i, idx in enumerate(order)}
     cells.loc[rankable, "rank"] = cells.loc[rankable].index.map(ranks)
@@ -295,7 +350,7 @@ def build_payload(cells: pd.DataFrame, view: list[float], cell_lng: float, cell_
     return {
         "generated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
         "source": str(SEGMENTS.relative_to(paths.PROJECT)).replace("\\", "/"),
-        "note": f"{round(cell_km(cell_lng), 1):g} km 网格 · 全城 · 评分按路段长度加权",
+        "note": f"{round(cell_km(cell_lng), 1):g} km 网格 · 全城 · 格内前 30% 优质路段加权（过街 10% / 设施 11%）",
         "cell": {"widthLng": round(cell_lng, 6), "heightLat": round(cell_lat, 6)},
         "view": view,
         "summary": {
@@ -304,7 +359,7 @@ def build_payload(cells: pd.DataFrame, view: list[float], cell_lng: float, cell_
             "totalLengthKm": round(float(cells["lenM"].sum()) / 1000.0, 1),
             "meanScore": round(float((cells["score"] * cells["lenM"]).sum() / cells["lenM"].sum()), 1),
             "maxScore": round(float(cells["score"].max()), 1),
-            "hotspotRule": "综合分 ≥ 65（好及以上）且样本长度 ≥ 1000 m",
+            "hotspotRule": "综合分 ≥ 72 且样本长度 ≥ 10 km、路段 ≥ 20 段",
         },
         "cells": records,
     }

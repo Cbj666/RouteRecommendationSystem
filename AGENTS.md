@@ -116,7 +116,7 @@ $env:PYTHONUNBUFFERED='1'
 | 场馆 | `data/processed/running/v1/amap_sport_poi.csv`，5,137 个（含 `in_boundary`） |
 | 公厕 | `data/processed/running/v1/amap_toilet_poi.csv`，6,122 个；`poi.gpkg` 内 5,839 个（`source_layer="amap_toilet"`） |
 | 基础路网 | `data/processed/v1/osm_walk_roads.gpkg` 图层 `walk_roads`，9.1 万段 |
-| 热点网格 | `data/output/running/v1/hotspot/grid.json`，1,288 格 / 82 热点（默认 2.5 km，`build_hotspot_grid.py --cell-lng/--cell-lat` 可调，`/api/hotspot` 原样返回） |
+| 热点网格 | `data/output/running/v1/hotspot/grid.json`，1,288 格 / 34 热点（默认 2.5 km，格内前 30% 优质路段加权、过街 0.10 / 设施 0.11，热点 ≥72 且 ≥10 km / ≥20 段，`build_hotspot_grid.py --cell-lng/--cell-lat` 可调，`/api/hotspot` 原样返回） |
 
 **不要**在新代码里读 `data/interim/`（上游中间表，字段更乱）。
 
