@@ -482,11 +482,18 @@ def render_compare(results: "OrderedDict[str, dict]", d: Data) -> Path:
 
     ax0 = fig.add_subplot(gs[0])
     bins = np.arange(0, 101, 2)
-    ax0.hist(d.baseline, bins=bins, histtype="step", color="#777777", lw=1.6,
-             density=True, label="v1（归一化）")
+    base = d.baseline
+    bp10, bp90 = np.percentile(base, [10, 90])
+    ax0.hist(base, bins=bins, histtype="step", color="#666666", lw=2.3,
+             density=True,
+             label=f"v1（归一化）  std={base.std():.2f}  "
+                   f"p10–p90={bp90 - bp10:.1f}")
     cols = plt.cm.viridis(np.linspace(0.10, 0.72, n))
     for c, tag in zip(cols, tags):
         st = results[tag]
+        # v1 的权重归一化后与灰色基线逐段相同；再画一遍只会把基线完全盖住。
+        if np.allclose(st["_score"], base):
+            continue
         ax0.hist(st["_score"], bins=bins, histtype="step", color=c, lw=1.9,
                  density=True,
                  label=f"{tag}   std={st['score']['std']:.2f}   "

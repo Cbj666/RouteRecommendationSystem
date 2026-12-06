@@ -259,6 +259,7 @@ fc = running.to_geojson(g, loops)              # FeatureCollection（LineString�
 
 | 文档 | 读它的场景 |
 |---|---|
+| `docs/详细设计-修订版V1.docx` | 每个模块内部怎么做：字段、算法步骤、接口参数、界面状态；生成脚本在 `build/detail_doc/` |
 | `docs/项目交接说明.md` | 全项目到哪一步了 |
 | `docs/接口契约.md` | 前后端唯一依据（当前 v1.5：13 路由，含地点搜索、热点网格与视口路段快速通道） |
 | `docs/项目说明书.md` | 答辩口径、指标体系、边界 |
