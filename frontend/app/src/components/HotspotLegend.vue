@@ -116,6 +116,7 @@ onBeforeUnmount(stopDrag)
     <div class="keys">
       <span><i class="hotspot-swatch"></i>热点格</span>
       <span><i class="selected-swatch"></i>当前格</span>
+      <span><i class="number-swatch">1</i>前20</span>
     </div>
   </div>
 </template>
@@ -197,6 +198,19 @@ h5 {
 .selected-swatch {
   border: 2px solid #1f2a26;
   background: rgba(21, 80, 60, 0.34);
+}
+
+.number-swatch {
+  display: inline-grid;
+  width: 13px;
+  height: 13px;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  background: #15503c;
+  font-size: 8px;
+  font-style: normal;
+  font-weight: 700;
 }
 </style>
 

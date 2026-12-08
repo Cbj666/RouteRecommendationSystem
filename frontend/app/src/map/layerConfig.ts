@@ -19,7 +19,6 @@ export const LAYER_ORDER = [
   'bus_stops',
   'facilities',
   'toilets',
-  'hotspots',
   'air_stations',
 ] as const
 
@@ -53,14 +52,13 @@ export interface PointStyle {
   strokeWidth?: number
 }
 
-/** 通用点图层样式（地铁站 / 公交站 / 热点 / 空气站） */
+/** 通用点图层样式（地铁站 / 公交站 / 空气站） */
 export const POINT_STYLES: Record<
-  'metroStop' | 'busStop' | 'hotspot' | 'air',
+  'metroStop' | 'busStop' | 'air',
   PointStyle
 > = {
   metroStop: { fill: '#8C4A3F', r: 2.6, stroke: '#FFFFFF', strokeWidth: 0.8 },
   busStop: { fill: '#8A9A93', r: 1.8, opacity: 0.7 },
-  hotspot: { fill: '#D94F4F', r: 4.5, opacity: 0.85, stroke: '#FFFFFF', strokeWidth: 0.8 },
   air: { fill: '#5B8FA8', r: 3.5, stroke: '#FFFFFF', strokeWidth: 0.8 },
 }
 
@@ -102,7 +100,6 @@ export const SWATCH: Record<LayerStyle, string> = {
   busStop: '#8A9A93',
   facility: '#C2410C',
   toilet: '#1D4ED8',
-  hotspot: '#D94F4F',
   air: '#5B8FA8',
 }
 

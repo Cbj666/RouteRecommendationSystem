@@ -81,7 +81,7 @@ def _dotenv() -> dict[str, str]:
     # 先读 .env.txt 再读 .env，让 .env 覆盖同名项
     for name in reversed(ENV_FILES):
         try:
-            text = (paths.PROJECT / name).read_text(encoding="utf-8-sig")
+            text = (paths.APP_DIR / name).read_text(encoding="utf-8-sig")
         except OSError:
             continue
         for raw in text.splitlines():

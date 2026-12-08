@@ -46,6 +46,7 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse, Response
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from shapely.geometry import mapping
 
@@ -1293,3 +1294,19 @@ def meta() -> dict:
             "default_segment_bbox": list(datasets.DEFAULT_SEGMENT_BBOX),
         },
     }
+
+
+def mount_frontend(dist_dir: Path) -> bool:
+    """在桌面打包模式下将前端静态构建目录挂载到根路径 ``/``。
+
+    开发模式下不调用本函数，保持 ``/`` 重定向到 ``/docs`` 的默认行为。
+    挂载时仅移除原 ``/`` 重定向路由，保留 ``/api/*``、``/health``、``/docs`` 等接口。
+    """
+    if not dist_dir.is_dir() or not (dist_dir / "index.html").is_file():
+        return False
+
+    app.router.routes = [
+        route for route in app.router.routes if getattr(route, "path", None) != "/"
+    ]
+    app.mount("/", StaticFiles(directory=str(dist_dir), html=True), name="frontend")
+    return True

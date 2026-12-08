@@ -235,7 +235,6 @@ export type LayerStyle =
   | 'busStop'
   | 'facility'
   | 'toilet'
-  | 'hotspot'
   | 'air'
 
 /** manifest.layers 里的单个图层定义 */

@@ -7,6 +7,7 @@ import type { RegionShape } from '../stores/hotspot'
 
 const props = defineProps<{
   cells: HotspotCell[]
+  topMarkers?: { cell: HotspotCell; label: number }[]
   view: ViewBox
   pixelBox: string
   selectedId: string
@@ -103,6 +104,27 @@ const veilPath = computed(() => {
   return `M0,0H${MAP_W}V${MAP_H}H0Z${regionPath.value}`
 })
 const draftPath = computed(() => shapePath(props.draft))
+
+const markerScale = computed(() => {
+  const width = Number(props.pixelBox.trim().split(/\s+/)[2])
+  return Number.isFinite(width) && width > 0 ? width / 1600 : 1
+})
+
+const markers = computed(() => {
+  const scale = markerScale.value
+  return (props.topMarkers ?? []).map(({ cell, label }) => {
+    const [x, y] = project(props.view, cell.lng, cell.lat)
+    return {
+      id: cell.id,
+      label,
+      x,
+      y,
+      radius: 9 * scale,
+      fontSize: 9 * scale,
+      strokeWidth: 1.6 * scale,
+    }
+  })
+})
 </script>
 
 <template>
@@ -168,6 +190,29 @@ const draftPath = computed(() => shapePath(props.draft))
       vector-effect="non-scaling-stroke"
       data-region="draft"
     />
+    <g v-if="markers.length" class="hotspot-top-marks">
+      <g v-for="marker in markers" :key="marker.id">
+        <circle
+          :cx="marker.x"
+          :cy="marker.y"
+          :r="marker.radius"
+          fill="#15503c"
+          stroke="#fff"
+          :stroke-width="marker.strokeWidth"
+        />
+        <text
+          :x="marker.x"
+          :y="marker.y"
+          text-anchor="middle"
+          dominant-baseline="central"
+          fill="#fff"
+          :font-size="marker.fontSize"
+          font-weight="700"
+        >
+          {{ marker.label }}
+        </text>
+      </g>
+    </g>
   </svg>
 </template>
 

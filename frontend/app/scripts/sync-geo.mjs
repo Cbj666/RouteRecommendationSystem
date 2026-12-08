@@ -44,7 +44,6 @@ const SRC = {
   stopsBus: 'data/processed/v1/stops_bus.csv',
   facilities: 'data/processed/running/v1/amap_sport_poi.csv',
   toilets: 'data/processed/running/v1/amap_toilet_poi.csv',
-  hotspots: 'data/output/running/v1/demo/hotspots_kept.csv',
   airStations: 'data/processed/running/v1/air_quality_stations.csv',
   loops: 'data/output/running/v1/loops.geojson',
   // 热点页的分析产物（1 km 全城网格，JSON）；不在图层清单里，单独复制
@@ -186,19 +185,6 @@ const LAYERS = [
     variantLevel: null,
   },
   {
-    id: 'hotspots',
-    label: '推荐热点',
-    group: '分析',
-    file: 'hotspots.geojson',
-    geometry: 'point',
-    source: SRC.hotspots,
-    style: 'hotspot',
-    default: false,
-    extent: 'both',
-    variant: null,
-    variantLevel: null,
-  },
-  {
     id: 'air_stations',
     label: '空气质量站',
     group: '分析',
@@ -270,20 +256,6 @@ const POINT_LAYERS = [
       adname: row.adname || '',
       in_boundary: row.in_boundary === 'True' || row.in_boundary === 'true' || row.in_boundary === '1',
       accessible: /无障碍|残障/.test(`${row.type || ''}|${row.name || ''}`),
-    }),
-  },
-  {
-    file: 'hotspots.geojson',
-    source: SRC.hotspots,
-    lonColumn: 'lng',
-    latColumn: 'lat',
-    properties: (row) => ({
-      lng: round6(toFiniteNumber(row.lng, 'hotspots_kept.lng')),
-      lat: round6(toFiniteNumber(row.lat, 'hotspots_kept.lat')),
-      n: toNumberOrNull(row.n),
-      best: toNumberOrNull(row.best),
-      top3: toNumberOrNull(row.top3),
-      len_m: toNumberOrNull(row.len_m),
     }),
   },
   {
@@ -715,13 +687,6 @@ async function main() {
       count: metricOf('air_stations').count,
       bbox: metricOf('air_stations').bbox,
       rendered_as: ['air_stations'],
-    },
-    {
-      path: SRC.hotspots,
-      format: 'CSV',
-      count: metricOf('hotspots').count,
-      bbox: metricOf('hotspots').bbox,
-      rendered_as: ['hotspots'],
     },
     {
       path: SRC.hotspotGrid,

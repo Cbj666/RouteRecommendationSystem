@@ -1,7 +1,7 @@
 ﻿<script setup lang="ts">
 import { computed } from 'vue'
 import { GRADE_LABELS, HOTSPOT_COLORS } from '../lib/color'
-import { selectedHotspot, useHotspotAsOrigin } from '../stores/hotspot'
+import { eligibleCellCount, selectedHotspot, useHotspotAsOrigin } from '../stores/hotspot'
 
 const dimensions = [
   { key: 's_safety', label: '安全', weight: 0.36 },
@@ -18,6 +18,15 @@ const topDimensions = computed(() => {
   return [...dimensions]
     .sort((a, b) => cell.subs[b.key] - cell.subs[a.key])
     .slice(0, 2)
+})
+
+const percentileText = computed(() => {
+  const cell = selectedHotspot.value
+  const total = eligibleCellCount.value
+  if (!cell || cell.rank <= 0 || total <= 0) return '—'
+  const topPct = (cell.rank / total) * 100
+  const pr = ((total - cell.rank + 1) / total) * 100
+  return `前 ${topPct.toFixed(1)}%（PR ${pr.toFixed(1)}）`
 })
 
 function gradeColor(grade: string): string {
@@ -47,6 +56,7 @@ function gradeColor(grade: string): string {
       </div>
 
       <dl class="meta">
+        <div><dt>全城百分位</dt><dd>{{ percentileText }}</dd></div>
         <div><dt>样本路段</dt><dd>{{ selectedHotspot.nSeg }} 段</dd></div>
         <div><dt>覆盖长度</dt><dd>{{ Math.round(selectedHotspot.lenM) }} m</dd></div>
         <div><dt>热点判定</dt><dd>{{ selectedHotspot.isHotspot ? '是 · 高值簇' : '否' }}</dd></div>

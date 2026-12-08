@@ -16,6 +16,7 @@ import {
   selectHotspot,
   setDrawMode,
   setRegion,
+  topOverlayCells,
   type RegionShape,
 } from '../stores/hotspot'
 import { currentView } from '../stores/planner'
@@ -203,6 +204,7 @@ onBeforeUnmount(() => {
     <MapStage :browse="true" :pois="false" />
     <HotspotOverlay
       :cells="overlayCells"
+      :top-markers="topOverlayCells"
       :view="currentView"
       :pixel-box="pixelBox"
       :selected-id="hotspotState.selectedId"

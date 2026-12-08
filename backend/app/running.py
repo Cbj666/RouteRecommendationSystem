@@ -27,11 +27,13 @@ from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import dijkstra
 from scipy.spatial import cKDTree
 
-ROOT = Path(__file__).resolve().parents[2]
+from . import paths
+
+ROOT = paths.PROJECT
 
 # 跑步评分数据目录与可重建图缓存目录
-RUN = ROOT / "data" / "processed" / "running" / "v1"
-CACHE = ROOT / "data" / "processed" / "running" / "graph"
+RUN = paths.DATA / "processed" / "running" / "v1"
+CACHE = paths.DATA / "processed" / "running" / "graph"
 
 RUN_SPEED_MPS = 2.78          # 路线预计用时采用的基准速度，约 10 km/h
 RETRACE_PENALTY = 4.0         # 回程重走去程边的代价倍数；4 与 20 的残余率相近，

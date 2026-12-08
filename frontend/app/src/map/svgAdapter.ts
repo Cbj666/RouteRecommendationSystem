@@ -231,7 +231,6 @@ export class SvgAdapter implements MapAdapter {
       if (
         entry.def.style === 'metroStop' ||
         entry.def.style === 'busStop' ||
-        entry.def.style === 'hotspot' ||
         entry.def.style === 'air'
       ) {
         this.renderLayer(gid, entry.def, entry.data)
@@ -534,7 +533,6 @@ export class SvgAdapter implements MapAdapter {
         break
       case 'metroStop':
       case 'busStop':
-      case 'hotspot':
       case 'air':
         this.appendPoints(frag, data, POINT_STYLES[def.style])
         break

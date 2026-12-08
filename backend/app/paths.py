@@ -8,14 +8,27 @@
 """
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
-# 后端目录与项目根目录
-BACKEND = Path(__file__).resolve().parents[1]
-PROJECT = BACKEND.parent
+# 冻结运行态（PyInstaller）与源码开发态路径解析
+FROZEN = bool(getattr(sys, "frozen", False))
+
+if FROZEN:
+    BUNDLE_ROOT = Path(getattr(sys, "_MEIPASS", Path(sys.executable).resolve().parent)).resolve()
+    APP_DIR = Path(sys.executable).resolve().parent
+    BACKEND = BUNDLE_ROOT / "backend"
+    PROJECT = BUNDLE_ROOT
+    DATA = BUNDLE_ROOT / "data"
+    FRONTEND_DIST = BUNDLE_ROOT / "frontend_dist"
+else:
+    BACKEND = Path(__file__).resolve().parents[1]
+    PROJECT = BACKEND.parent
+    APP_DIR = PROJECT
+    DATA = PROJECT / "data"
+    FRONTEND_DIST = PROJECT / "frontend" / "app" / "dist"
 
 # 数据根目录及其主要分区
-DATA = PROJECT / "data"
 RAW = DATA / "raw"
 INTERIM = DATA / "interim"
 OUTPUT = DATA / "output"

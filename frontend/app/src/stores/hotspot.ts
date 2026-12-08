@@ -173,6 +173,25 @@ export const hotspotCount = computed(
   () => hotspotState.cells.filter((cell) => cell.isHotspot).length,
 )
 
+/** 参与排名的有效格总数（用于计算全城百分位） */
+export const eligibleCellCount = computed(
+  () => hotspotState.cells.filter((cell) => cell.rank > 0).length,
+)
+
+/** 地图上叠加的 Top20 编号气泡（全城按全局 rank，区域筛选按区内分数排名） */
+export const topOverlayCells = computed(() => {
+  if (hotspotState.region) {
+    return filteredHotspots.value.slice(0, 20).map((cell, index) => ({
+      cell,
+      label: index + 1,
+    }))
+  }
+  return filteredHotspots.value
+    .filter((cell) => cell.rank > 0)
+    .slice(0, 20)
+    .map((cell) => ({ cell, label: cell.rank }))
+})
+
 export function selectHotspot(id: string): void {
   if (hotspotState.cells.some((cell) => cell.id === id)) hotspotState.selectedId = id
 }
